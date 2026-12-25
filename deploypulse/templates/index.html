@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeployPulse · Local-First AIOps &amp; Self-Healing Console</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">DP</div>
+        <div>
+          <h1>DeployPulse</h1>
+          <span class="subtitle">Local AIOps Control Plane</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="overview">Overview &amp; Metrics</button>
+        <button class="nav-btn" data-tab="incidents">Incidents &amp; AI RCA <span id="badge-incidents" class="badge">0</span></button>
+        <button class="nav-btn" data-tab="remediation">Self-Healing &amp; Approvals <span id="badge-approvals" class="badge warn">0</span></button>
+        <button class="nav-btn" data-tab="visibility">Developer Visibility</button>
+        <button class="nav-btn" data-tab="logs">Centralized Logs</button>
+        <button class="nav-btn" data-tab="faults">Fault Injection Lab</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="meta-row"><span>DB Dialect</span><strong id="meta-db">—</strong></div>
+        <div class="meta-row"><span>API p95</span><strong id="meta-api-p95">—</strong></div>
+        <div class="meta-row"><span>Prometheus</span><a href="/metrics" target="_blank">/metrics</a></div>
+        <div class="meta-row"><span>K8s Probes</span><a href="/readyz" target="_blank">/readyz</a></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="service-pill">
+          <span id="svc-dot" class="status-dot"></span>
+          <div>
+            <div id="svc-name" class="svc-title">Loading service...</div>
+            <div id="svc-meta" class="svc-sub">PID — · —</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-probe-now" class="btn">Probe Now</button>
+          <button id="btn-snapshot" class="btn">Create Snapshot</button>
+          <button id="btn-restart-svc" class="btn primary">Restart Service</button>
+        </div>
+      </header>
+
+      <!-- TAB: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Service Status &amp; Uptime</span>
+            <strong id="kpi-uptime" class="kpi-value">—</strong>
+            <span id="kpi-slo-target" class="kpi-sub">SLO Target: 99.5%</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Probe / p95 Latency</span>
+            <strong id="kpi-latency" class="kpi-value">—</strong>
+            <span id="kpi-db-health" class="kpi-sub">DB: —</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Process CPU / Memory</span>
+            <strong id="kpi-resources" class="kpi-value">—</strong>
+            <span id="kpi-host" class="kpi-sub">Host: —</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">MTTD / MTTR (Median)</span>
+            <strong id="kpi-mttd-mttr" class="kpi-value">—</strong>
+            <span id="kpi-rates" class="kpi-sub">Recall: — · Recovery: —</span>
+          </div>
+        </div>
+
+        <div class="chart-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Latency &amp; Availability (ms)</h3>
+              <span class="muted">Real-time probe + p95</span>
+            </div>
+            <div id="chart-latency" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Process CPU (%) &amp; Memory (MB)</h3>
+              <span class="muted">OS psutil telemetry</span>
+            </div>
+            <div id="chart-resources" class="chart-box"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Technical Target Scorecard</h3>
+            <span class="muted">Live empirical compliance</span>
+          </div>
+          <div id="targets-grid" class="targets-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB: INCIDENTS & AI RCA -->
+      <section id="tab-incidents" class="tab-panel">
+        <div class="split-layout">
+          <div class="card">
+            <div class="card-header">
+              <h3>Detected Incidents</h3>
+              <select id="filter-incident-status" class="select">
+                <option value="all">All Statuses</option>
+                <option value="open">Open</option>
+                <option value="awaiting_approval">Awaiting Approval</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </div>
+            <div id="incident-list" class="list-stack"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>AI Diagnostics &amp; Code Context</h3>
+              <button id="btn-rediagnose" class="btn small" disabled>Re-run AI Diagnosis</button>
+            </div>
+            <div id="incident-detail" class="detail-pane">
+              <p class="muted">Select an incident to inspect logs, metrics, probable root cause, and exact source code context.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SELF-HEALING -->
+      <section id="tab-remediation" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3>Policy-Controlled Self-Healing &amp; Approval Queue</h3>
+            <span id="policy-summary" class="muted"></span>
+          </div>
+          <div id="remediation-list" class="list-stack"></div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header">
+            <h3>Verified Rollback Snapshots</h3>
+            <span class="muted">Database &amp; configuration checkpoints</span>
+          </div>
+          <div id="snapshot-list" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- TAB: DEVELOPER VISIBILITY -->
+      <section id="tab-visibility" class="tab-panel">
+        <div class="kpi-grid" id="vis-summary-grid"></div>
+        <div class="chart-grid" style="margin-top:16px;">
+          <div class="card">
+            <div class="card-header">
+              <h3>Running Endpoints &amp; Modules</h3>
+              <span class="muted">AST + live FastAPI telemetry</span>
+            </div>
+            <div id="vis-routes" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Dependencies &amp; Execution State</h3>
+              <span class="muted">Process tree &amp; DB health</span>
+            </div>
+            <div id="vis-deps" class="detail-pane"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header">
+            <h3>Recent Code-Related Failures</h3>
+            <span class="muted">Resolved stack traces with file/line context</span>
+          </div>
+          <div id="vis-failures" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- TAB: LOGS -->
+      <section id="tab-logs" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3>Centralized Correlated Logs</h3>
+            <div class="inline-controls">
+              <input id="log-search" class="input" type="text" placeholder="Search logs or route..." />
+              <select id="log-level" class="select">
+                <option value="ALL">All Levels</option>
+                <option value="ERROR">ERROR</option>
+                <option value="WARNING">WARNING</option>
+                <option value="INFO">INFO</option>
+              </select>
+            </div>
+          </div>
+          <div id="logs-table" class="log-stream"></div>
+        </div>
+      </section>
+
+      <!-- TAB: FAULT INJECTION -->
+      <section id="tab-faults" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3>Controlled Fault Injection Lab</h3>
+            <button id="btn-fault-reset" class="btn small">Clear All Active Faults</button>
+          </div>
+          <div id="fault-cards" class="fault-grid"></div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header">
+            <h3>Fault Simulation History (Recall &amp; MTTR Verification)</h3>
+          </div>
+          <div id="fault-runs" class="list-stack"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

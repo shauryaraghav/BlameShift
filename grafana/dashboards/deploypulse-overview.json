@@ -1,0 +1,55 @@
+{
+  "title": "DeployPulse AIOps Overview",
+  "uid": "deploypulse-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Target Availability",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "deploypulse_target_up", "legendFormat": "{{service}}"}]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Target Probe & p95 Latency (ms)",
+      "gridPos": {"x": 6, "y": 0, "w": 9, "h": 8},
+      "targets": [
+        {"expr": "deploypulse_target_probe_latency_ms", "legendFormat": "probe {{service}}"},
+        {"expr": "deploypulse_target_p95_latency_ms", "legendFormat": "p95 {{service}}"}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Process CPU % & Memory MB",
+      "gridPos": {"x": 15, "y": 0, "w": 9, "h": 8},
+      "targets": [
+        {"expr": "deploypulse_target_process_cpu_percent", "legendFormat": "CPU %"},
+        {"expr": "deploypulse_target_process_memory_mb", "legendFormat": "RSS MB"}
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Open Incidents & Recovery Outcomes",
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 7},
+      "targets": [
+        {"expr": "deploypulse_incidents_open", "legendFormat": "open {{severity}}"},
+        {"expr": "increase(deploypulse_recovery_attempts_total[5m])", "legendFormat": "{{action_type}} ({{outcome}})"}
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "DeployPulse API p95 Latency (ms)",
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 7},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum(rate(deploypulse_api_latency_ms_bucket[5m])) by (le))", "legendFormat": "API p95 ms"}
+      ]
+    }
+  ]
+}

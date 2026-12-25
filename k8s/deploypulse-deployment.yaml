@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploypulse
+  namespace: deploypulse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: deploypulse
+  template:
+    metadata:
+      labels:
+        app: deploypulse
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "5050"
+    spec:
+      containers:
+        - name: deploypulse
+          image: deploypulse:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5050
+          envFrom:
+            - configMapRef:
+                name: deploypulse-config
+            - secretRef:
+                name: deploypulse-secrets
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 5050
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 5050
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: deploypulse
+  namespace: deploypulse
+spec:
+  selector:
+    app: deploypulse
+  ports:
+    - name: http
+      port: 5050
+      targetPort: 5050

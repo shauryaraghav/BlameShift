@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: deploypulse-postgres
+  namespace: deploypulse
+spec:
+  serviceName: deploypulse-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: deploypulse-postgres
+  template:
+    metadata:
+      labels:
+        app: deploypulse-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: deploypulse-secrets
+          env:
+            - name: POSTGRES_DB
+              value: deploypulse
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: deploypulse-postgres
+  namespace: deploypulse
+spec:
+  selector:
+    app: deploypulse-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: deploypulse-config
+  namespace: deploypulse
+data:
+  DEPLOYPULSE_HOST: "0.0.0.0"
+  DEPLOYPULSE_PORT: "5050"
+  DEPLOYPULSE_ENV: "production"
+  PROBE_INTERVAL_SECONDS: "5.0"
+  DETECTION_INTERVAL_SECONDS: "5.0"
+  SLO_UPTIME_TARGET: "99.5"
+  P95_LATENCY_THRESHOLD_MS: "300.0"
+  AUTO_HEAL_ENABLED: "true"
+  RISKY_ACTIONS: "rollback_snapshot,db_vacuum_repair,kill_runaway_process"
+  OLLAMA_BASE_URL: "http://host.docker.internal:11434"
+  OLLAMA_MODEL: "qwen2.5:1.5b"
+  TARGET_SERVICE_SLUG: "attendance-system"
+  TARGET_SERVICE_NAME: "Attendance Management System"
+  TARGET_HEALTH_URL: "http://attendance-service:8000/health"
+  TARGET_TELEMETRY_URL: "http://attendance-service:8000/_deploypulse/telemetry"
+  TARGET_DEEP_HEALTH_URL: "http://attendance-service:8000/_deploypulse/health/deep"
+  TARGET_FAULT_URL: "http://attendance-service:8000/_deploypulse/faults"
+  TARGET_AUTO_START: "false"

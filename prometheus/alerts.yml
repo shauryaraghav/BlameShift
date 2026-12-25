@@ -1,0 +1,26 @@
+groups:
+  - name: deploypulse_slo_alerts
+    rules:
+      - alert: TargetServiceDown
+        expr: deploypulse_target_up == 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target service {{ $labels.service }} is down"
+
+      - alert: TargetHighP95Latency
+        expr: deploypulse_target_p95_latency_ms > 300
+        for: 15s
+        labels:
+          severity: high
+        annotations:
+          summary: "High p95 latency on {{ $labels.service }}"
+
+      - alert: TargetDatabaseUnhealthy
+        expr: deploypulse_target_db_up == 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database health check failing for {{ $labels.service }}"
