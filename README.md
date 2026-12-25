@@ -1,89 +1,77 @@
-# DeployPulse — Local-First AIOps Monitoring & Self-Healing Platform
+BlameShift
 
-DeployPulse is a local-first AIOps control plane built with **Python, Flask, SQLAlchemy (PostgreSQL / SQLite WAL), Prometheus, Grafana, Docker, and Kubernetes-ready manifests**. It monitors real running applications, correlates logs and source code context, diagnoses failures with local AI (Ollama + AST/traceback analysis), and executes policy-controlled self-healing with verification and human approval gates for risky actions.
+Did the last deploy break it? BlameShift finds the commit and, with your approval, reverts it.
 
----
+BlameShift is a local-first AIOps monitoring and self-healing platform built with Python, Flask, SQLAlchemy (PostgreSQL or SQLite), Prometheus, Grafana and Docker, with Kubernetes manifests.
 
-## First Integration Assessment: `attendance-system` vs `Site-Aware RAG Chatbot`
+What it does
+Monitors a running service: availability, latency, error rate, CPU, memory and database health.
+Collects logs and parses Python tracebacks.
+Opens incidents for process crashes, latency breaches, HTTP error storms, exceptions, database failures and resource spikes.
+Diagnoses them with rule-based analysis plus source code context, optionally refined by a local Ollama model.
+Heals them: safe actions such as restarts run automatically, risky ones wait for approval, and every fix is verified.
+Blames deploys: links an incident to a recent commit and proposes a git revert.
+Reports MTTD, MTTR, uptime, error budget and recovery rate on a dashboard.
+How deploy blame works
+Each deploy is registered with its commit SHA and changed files.
+When an incident opens, the latest deploy from the past 30 minutes is scored: up to 0.5 for recency, plus 0.5 if a traceback file is in the commit.
+A score of 0.4 or more queues a rollback that always needs approval.
+On approval, BlameShift runs git revert, restarts the service and checks that it recovered.
+Run with Docker
 
-Both local projects were inspected prior to modification:
+Start Docker Desktop, then:
 
-| Criterion | `attendance-system` (Selected) | `Site-Aware RAG Chatbot` |
-| :--- | :--- | :--- |
-| **Architecture** | Clean FastAPI + SQLAlchemy (`attendance.db`) + Vite React | FastAPI + SQLite + Next.js + Chrome Extension |
-| **Runtime Determinism** | Lightweight, deterministic millisecond API latency | Heavy ML/NLP + Ollama LLM calls (10–60s variance) |
-| **Observability Fit** | Clean `/health`, modular routers (`auth`, `student`, `teacher`, `coordinator`, `admin`, `excel`), services & models | Monolithic 617-line `main.py` with global singletons |
-| **Self-Healing Feasibility** | Fast startup (<2s), clean process supervision, deterministic DB checks | Slower cold start and external/LLM timeout noise |
-
-**Decision:** `attendance-system` (`C:\Users\user\Desktop\Projects\attendance-system`) was chosen for V1 integration. A lightweight, non-disruptive telemetry module (`backend/app/telemetry.py`) was added and attached via `attach_telemetry(app)` in `backend/app/main.py`, leaving all normal attendance workflows unchanged.
-
----
-
-## Core Capabilities
-
-1. **Real-Time Monitoring**: OS & process metrics via `psutil` (CPU, RSS memory, disk, network, threads, open sockets), HTTP availability & latency probing, error rate tracking, and deep database health (`SELECT 1` + table counts).
-2. **Centralized Logging**: Rotating structured JSON log tailing + telemetry log ingestion + automatic Python traceback parsing and error fingerprinting.
-3. **Incident Management**: Automatic anomaly detection (`process_down`, `db_failure`, `latency_breach`, `http_error`, `runtime_exception`, `memory_spike`, `cpu_saturation`), severity classification, deduplication, and MTTD tracking.
-4. **AI Diagnostics**: Combines correlated logs, tracebacks, metric anomalies, and exact source-code snippets from the target codebase (`code_context.py`), querying local **Ollama** (`qwen2.5:1.5b` / `llama3:latest`) with a deterministic AST/rule fallback.
-5. **Self-Healing Engine**: Policy-controlled remediation (`restart_service`, `clear_transient_faults`, `db_vacuum_repair`, `rollback_snapshot`, `kill_runaway_process`), approval gate for risky actions, and post-action health verification + MTTR calculation.
-6. **Observability Dashboard**: Real-time Flask UI (`http://127.0.0.1:5050`) with live charts, incident RCA drawer, approval queue, developer visibility, centralized log search, and fault-injection lab.
-7. **SLO & Reliability Tracking**: Live MTTD, MTTR, uptime %, error budget, detection recall %, recovery success %, and API p95 latency compliance.
-8. **Developer Visibility**: Live AST map of target routers/endpoints/services/models, dependencies, process tree, and recent code failures with highlighted source lines.
-9. **Controlled Fault Injection**: Test `process_crash`, `latency_spike`, `http_error_storm`, `runtime_exception`, `db_failure`, and `memory_spike` end-to-end.
-
----
-
-## Quick Start (Localhost V1)
-
-By default DeployPulse monitors the bundled `demo_app/`. To monitor your own service, set the `TARGET_*` variables (see `.env.example`).
-
-```bash
-cd DeployPulse
-python -m pip install -r requirements.txt
-python app.py --host 127.0.0.1 --port 5050
-```
-
-- **Dashboard**: `http://127.0.0.1:5050`
-- **Prometheus Metrics**: `http://127.0.0.1:5050/metrics`
-- **K8s Probes**: `http://127.0.0.1:5050/healthz` and `http://127.0.0.1:5050/readyz`
-
-> By default (`TARGET_AUTO_START=true`), DeployPulse automatically supervises and monitors the bundled `demo_app` on `http://127.0.0.1:8000`.
-
-### Optional: PostgreSQL, Prometheus & Grafana via Docker Compose
-
-When Docker is available:
-```bash
+bash
+git clone https://github.com/shauryaraghav/BlameShift.git
+cd BlameShift
 docker compose up --build
-```
-- **Postgres**: `127.0.0.1:5432`
-- **DeployPulse**: `http://127.0.0.1:5050`
-- **Prometheus**: `http://127.0.0.1:9090`
-- **Grafana**: `http://127.0.0.1:3001` (pre-provisioned with `DeployPulse AIOps Overview`)
+Service	Address
+Dashboard	http://127.0.0.1:5050
+Prometheus	http://127.0.0.1:9090
+Grafana (admin / deploypulse-local)	http://127.0.0.1:3001
 
-Kubernetes manifests are available under [`k8s/`](k8s/).
+A bundled demo app starts inside the container. Stop with docker compose down (add -v to delete the data).
 
----
+Run without Docker
 
-## Deploy tracking: did the last commit break it?
+Needs Python 3.10+ and Git. Uses SQLite.
 
-Register each deploy (the target must be its own git repository):
+bash
+pip install -r requirements.txt
+python app.py
 
-```bash
+Open http://127.0.0.1:5050.
+
+Demo: a bad commit
+bash
+# with Docker
+docker compose exec deploypulse python scripts/demo_bad_deploy.py
+# without Docker
+python scripts/demo_bad_deploy.py
+
+It commits a divide-by-zero in a temporary copy of the demo app, shows the blame, approves the revert and confirms the route goes from HTTP 500 to 200. It uses its own temporary database, so it does not appear on the dashboard.
+
+Demo: fault injection
+
+In the dashboard, open Fault Injection Lab, trigger a fault, then watch Incidents and Self-Healing & Approvals.
+
+Monitor your own service
+
+Copy .env.example to .env and set the TARGET_* values (for Docker, set them under environment in docker-compose.yml). The service needs a health URL. Telemetry, deep health and fault hooks are optional; see demo_app/run.py for the expected format.
+
+To track deploys, the service folder must be its own Git repository on the same machine as BlameShift. Register a deploy with:
+
+bash
 curl -X POST http://127.0.0.1:5050/api/deploys -H "Content-Type: application/json" -d '{"restart": true}'
-```
 
-To do this on every commit, put that line in the target's `.git/hooks/post-commit`.
+Put that line in .git/hooks/post-commit to do it on every commit.
 
-When an incident opens, the latest deploy (last 30 minutes) is scored on recency and on whether a traceback file is in its diff. A likely cause queues a `git revert`, which always needs approval. See it end to end with `python scripts/demo_bad_deploy.py`.
-
-## Reproducible Testing & Target Verification
-
-Run the full automated unit + live `attendance-system` integration test suite:
-```bash
+Tests
+bash
 python -m pytest tests -v
-```
-
-Run the standalone empirical SLO evaluation benchmark:
-```bash
 python scripts/evaluate_targets.py
-```
+Limitations
+Blame is a heuristic and looks only at the latest deploy.
+One bad commit can open several incidents, each with its own approval.
+The API has no authentication, so keep it on localhost.
+Internal names (package, environment variables, dashboard title) still use deploypulse.
